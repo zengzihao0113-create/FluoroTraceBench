@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "Use this to identify the candidate. Cite the original data separately; no software DOI has been assigned."
+type: software
+license: MIT
+contact:
+  - family-names: Zeng
+    given-names: Zihao
+title: "FluoroTraceBench"
+version: "0.1.0-rc.3"
+authors:
+  - name: "FluoroTraceBench project"
+abstract: "An offline fluorescence spectrum workbench for wavelength-window integration, conditional comparison, and provenance."
+keywords:
+  - fluorescence
+  - optical spectroscopy
+  - spectral provenance
+  - numerical integration

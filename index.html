@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; object-src 'none'; frame-src 'none'; img-src data: blob:; font-src 'none'; media-src 'none'; worker-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>谱迹工作台 / FluoroTraceBench</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- no embedded catalog -->
+  <script defer src="engine.js"></script>
+  <script defer src="workbook.js"></script>
+  <script defer src="catalog.js"></script>
+  <script defer src="demo.js"></script>
+  <script defer src="ui.js"></script>
+<script type="application/json" id="ftb-build-info">{
+  "assets": [
+    "styles.css",
+    "engine.js",
+    "workbook.js",
+    "catalog.js",
+    "demo.js",
+    "ui.js"
+  ],
+  "browser_data_id": "uvs-catalog-data",
+  "builder_sha256": "f0bf4824c1b980fd2d87d996836120dd2308fafa9fbcfe1b636641c6d9c497a1",
+  "catalog_sha256": null,
+  "distribution_profile": "starter-examples-only",
+  "embedded_sources": 0,
+  "embedded_spectra": 0,
+  "name": "FluoroTraceBench",
+  "name_zh": "谱迹工作台",
+  "network_required": false,
+  "runtime": "offline browser",
+  "source_asset_sha256": {
+    "catalog.js": "1e4bd6f9292a3b7299d461c11b4d6f6e04f9ab50cc85e215b95547d0db34bff6",
+    "demo.js": "92f4497abc1f2281997e907ff2bd1b215a895b4f9c5122d638d590a4a5bec167",
+    "engine.js": "c2c88b1531e742828593e8cc9901e75cb3cf78a3638c6979810a0767719ad7a2",
+    "styles.css": "2ed2e9e92e9d67ab33c79f1e9b64c0af6b40d8d6260e358a22a04f3b1722f07e",
+    "ui.js": "47097dc79d0f5a046f23d7d8e0991055ed3e721d312996627aa2cd79f317c31a",
+    "workbook.js": "0185e822c36f7d6cbedd4cdd9e66da3d1886d6ab3e30ea4c9d39a9c02587bd2c"
+  },
+  "source_license_status": "MIT",
+  "source_template_sha256": "4d93e501a767a07279e6ccda5519276954918abb85f8e739f1e05ef8410f2c5d",
+  "status": "release-candidate",
+  "version": "0.1.0-rc.3"
+}</script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div>
+        <p class="eyebrow" data-i18n="brandTag">FLUOROTRACEBENCH · 0.1.0-RC.3</p>
+        <h1 data-i18n="title">谱迹工作台</h1>
+        <p class="masthead-sub" data-i18n="tagline">查看原始曲线，检查测量窗口对发射光谱的影响。</p>
+      </div>
+      <div class="mast-actions">
+        <span class="offline" data-i18n="offline">完全离线</span>
+        <button type="button" id="language-toggle" class="secondary" lang="en" aria-label="Switch to English">English</button>
+      </div>
+    </div>
+  </header>
+  <main class="workspace">
+    <div class="workspace-grid">
+      <aside class="side" aria-label="谱图来源" data-i18n-aria="sourceRegion">
+        <section class="panel source-panel">
+          <div class="section-top"><h2 data-i18n="importTitle">导入数值光谱</h2></div>
+          <div id="drop-zone" class="drop-zone">
+            <span class="drop-icon" aria-hidden="true">↓</span>
+            <button type="button" id="import-button" class="primary" data-i18n="chooseFiles">选择文件</button>
+            <p data-i18n="dropHelp">或拖入一个或多个文件</p>
+            <small>CSV · TXT · TSV · DAT · XLSX</small>
+            <input id="file-input" type="file" multiple accept=".csv,.txt,.tsv,.dat,.xlsx,text/plain,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+          </div>
+          <button type="button" class="secondary demo-button" id="load-demo" data-i18n="loadDemo">载入真实示例 BPBBT</button>
+          <details class="help-details">
+            <summary data-i18n="formatTitle">文件怎么排？</summary>
+            <p data-i18n="formatHelp">第一列放波长（nm），后续每列放一条光谱；也可用 wavelength、intensity、series 的长表。请确认横轴单位及谱型。公式不执行。</p>
+            <button type="button" id="import-template" class="secondary format-template" data-i18n="templateCsv">下载 CSV 模板（合成数据）</button>
+          </details>
+          <details id="catalog-details" class="catalog-details">
+            <summary data-i18n="catalogTitle">打开内置真实光谱</summary>
+            <div id="catalog-mount" class="catalog-mount"></div>
+          </details>
+          <p class="mini muted import-privacy" data-i18n="importPrivacy">文件仅在当前页面处理，不会上传。</p>
+          <div id="import-status" class="status-panel" role="status" aria-live="polite"></div>
+          <ul id="import-issues" class="issue-list" aria-label="导入提醒" data-i18n-aria="importIssues"></ul>
+        </section>
+        <section class="panel source-panel spectra-panel">
+          <div class="section-top">
+            <h2 data-i18n="spectraTitle">曲线</h2>
+            <span id="spectral-count" class="badge">0</span>
+          </div>
+          <p class="mini muted" data-i18n="toggleHint">勾选的曲线用于作图和分析。</p>
+          <div id="spectra-list" class="spectra-list"></div>
+          <div class="button-row light-actions">
+            <button type="button" id="toggle-all" class="secondary" data-i18n="toggleAll">全选 / 取消</button>
+            <button type="button" id="undo-remove" hidden class="secondary" data-i18n="undoRemove">撤销移除</button>
+            <button type="button" id="clear-all" class="secondary danger" data-i18n="clearAll">清空</button>
+          </div>
+        </section>
+      </aside>
+      <div class="main-column">
+        <section class="panel graph-panel">
+          <div class="section-top chart-top">
+            <div>
+              <h2 data-i18n="graphTitle">光谱与分析窗口</h2>
+              <p class="mini muted" id="graph-sub" data-i18n="graphHint">拖动橙色边界调整分析窗；拖动背景平移，滚轮缩放。</p>
+            </div>
+            <div class="graph-tools" aria-label="缩放和平移" data-i18n-aria="viewTools">
+              <button type="button" id="pan-left" class="icon-button" title="左移" data-i18n-title="panLeft" data-i18n-aria="panLeft">←</button>
+              <button type="button" id="zoom-in" class="icon-button" title="放大" data-i18n-title="zoomIn" data-i18n-aria="zoomIn">+</button>
+              <button type="button" id="zoom-out" class="icon-button" title="缩小" data-i18n-title="zoomOut" data-i18n-aria="zoomOut">−</button>
+              <button type="button" id="pan-right" class="icon-button" title="右移" data-i18n-title="panRight" data-i18n-aria="panRight">→</button>
+              <button type="button" id="reset-view" class="secondary" data-i18n="resetView">复位视图</button>
+            </div>
+          </div>
+          <div class="plot-shell">
+            <svg id="plot" viewBox="0 0 1000 490" role="img" aria-labelledby="plot-title"></svg>
+            <div id="plot-empty" class="plot-empty">
+              <strong data-i18n="emptyHead">还没有选择曲线</strong>
+              <span id="plot-empty-hint" data-i18n="emptyText">导入文件或从内置库选一条谱，图和指标就会显示在这里。</span>
+              <button type="button" id="empty-demo" class="primary" data-i18n="loadDemo" hidden>载入真实示例 BPBBT</button>
+              <button type="button" id="empty-catalog" class="secondary" data-i18n="emptyCatalog">浏览内置光谱</button>
+            </div>
+          </div>
+          <div id="plot-legend" class="plot-legend"></div>
+          <div id="plot-readout" class="plot-readout" aria-live="off"></div>
+          <div class="controls-grid">
+            <label><span data-i18n="windowStart">窗口起点（nm）</span><input id="window-start" type="number" min="0" step="any" inputmode="decimal" placeholder="—"></label>
+            <label><span data-i18n="windowEnd">窗口终点（nm）</span><input id="window-end" type="number" min="0" step="any" inputmode="decimal" placeholder="—"></label>
+            <label><span data-i18n="normMode">绘图纵轴</span>
+              <select id="normalization">
+                <option value="none" data-i18n="obsScale">原表强度（不等于亮度）</option>
+                <option value="peak" data-i18n="peakScale">各曲线峰值归一</option>
+                <option value="area" data-i18n="areaScale">各曲线面积归一</option>
+              </select>
+            </label>
+            <label><span data-i18n="negativeMode">主要面积口径</span>
+              <select id="negative-mode">
+                <option value="signed" data-i18n="signedOption">保留负值</option>
+                <option value="clipped" data-i18n="clippedOption">负值截零</option>
+              </select>
+            </label>
+          </div>
+          <div class="section-bottom">
+            <button type="button" id="reset-window" class="secondary" data-i18n="resetWindow">窗口设为共同范围</button>
+            <span id="window-status" class="mini"></span>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="section-top">
+            <div><h2 data-i18n="metricsTitle">窗口指标</h2><p class="mini muted" data-i18n="metricsHint">指标计算使用原表数值，与绘图归一设置分开。</p></div>
+            <label class="compare-control"><span data-i18n="compareMode">比较口径</span><select id="compare-mode">
+              <option value="shape" data-i18n="compareShape">各曲线保留比例</option>
+              <option value="diagnostic" data-i18n="compareSource">同设置原表信号（需证据）</option>
+              <option value="absolute" data-i18n="compareCal">已校准共尺度（需证据）</option>
+            </select></label>
+          </div>
+          <div id="comparison-note" class="comparison-note" role="status"></div>
+          <div class="table-scroll">
+            <table id="metric-table">
+              <thead><tr>
+                <th scope="col" data-i18n="traceCol">曲线</th><th scope="col" data-i18n="peakCol">峰位（nm）</th>
+                <th scope="col" data-i18n="fwhmCol">半峰宽（nm）</th><th scope="col" data-i18n="signedCol">带符号面积</th>
+                <th scope="col" data-i18n="clippedCol">负值截零面积</th><th scope="col" data-i18n="retainedCol">保留比例</th>
+                <th scope="col" data-i18n="qcCol">覆盖与状态</th>
+              </tr></thead>
+              <tbody id="metrics-body"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="section-top">
+            <div><h2 data-i18n="sweepTitle">窗口扫描</h2><p class="mini muted" data-i18n="sweepHint">以共同实测范围作参考，逐步移动一侧边界；不外推。</p></div>
+          </div>
+          <div class="sweep-controls">
+            <label><span data-i18n="sweepEdge">移动边界</span><select id="sweep-edge">
+              <option value="left" data-i18n="sweepLeft">左边界向右</option>
+              <option value="right" data-i18n="sweepRight">右边界向左</option>
+            </select></label>
+            <label><span data-i18n="sweepStep">步长（nm）</span><input id="sweep-step" type="number" inputmode="decimal" min=".1" step="any" value="10"></label>
+            <button type="button" id="run-sweep" class="primary" data-i18n="runSweep">运行扫描</button>
+            <button type="button" id="cancel-sweep" class="secondary" data-i18n="cancelSweep" hidden>停止扫描</button>
+            <button type="button" id="export-sweep" class="secondary" data-i18n="saveSweep" disabled>导出扫描 CSV</button>
+          </div>
+          <p id="sweep-note" class="mini muted" role="status"></p>
+          <div class="table-scroll sweep-scroll"><table id="sweep-table" hidden>
+            <thead id="sweep-head"></thead><tbody id="sweep-body"></tbody>
+          </table></div>
+        </section>
+        <section class="panel export-panel">
+          <div class="section-top"><h2 data-i18n="exportTitle">导出结果</h2></div>
+          <div class="button-row export-actions">
+            <button type="button" id="download-svg" class="secondary" data-i18n="downloadSvg">图表 SVG</button>
+            <button type="button" id="download-png" class="secondary" data-i18n="downloadPng">图表 PNG</button>
+            <button type="button" id="download-csv" class="secondary" data-i18n="downloadCsv">指标 CSV</button>
+            <button type="button" id="download-json" class="secondary" data-i18n="downloadJson">参数与证据 JSON</button>
+          </div>
+          <p id="export-status" class="mini muted" role="status"></p>
+          <details class="help-details">
+            <summary data-i18n="methodTitle">方法和使用边界</summary>
+            <p data-i18n="methodHelp">窗口内面积采用梯形积分；只在已有实测区间内对边界线性插值，不外推或跨越大缺口。峰位、半峰宽和积分只描述选定数据与范围。不同条件、仪器响应或归一化方式不能拿来排名绝对亮度；方窗是模拟，不是实际滤光片或设备实测。</p>
+          </details>
+        </section>
+      </div>
+    </div>
+    <footer class="footer" data-i18n="footer">数据仅在此页面内处理。刷新页面会清除会话内容；请先导出所需结果。</footer>
+  </main>
+  <dialog id="metadata-dialog" aria-labelledby="meta-title">
+    <div class="dialog-top"><div><p class="eyebrow" data-i18n="metadataCaption">样品与测量证据</p><h2 id="meta-title"></h2></div><button type="button" id="meta-close" class="icon-button" title="关闭" data-i18n-title="close" data-i18n-aria="close">×</button></div>
+    <form id="metadata-form">
+      <p class="mini muted" data-i18n="metaHint">只有来源明确才填写；空白代表未知。保存字段不会改变原始数值。</p>
+      <div id="meta-fields" class="meta-fields"></div>
+      <label class="meta-verify"><input type="checkbox" id="meta-verify-unit" name="verifyWavelengthUnit"> <span data-i18n="verifyAxis">我已对照原表确认波长单位。</span></label>
+      <div id="meta-source" class="meta-source"></div>
+      <div class="button-row dialog-actions">
+        <button type="button" id="meta-cancel" class="secondary" data-i18n="cancel">取消</button>
+        <button type="submit" class="primary" data-i18n="saveMeta">保存元数据</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="clear-dialog" aria-labelledby="clear-title">
+    <div class="dialog-top"><h2 id="clear-title" data-i18n="clearTitle">清空本次会话？</h2><button type="button" id="clear-close" class="icon-button" data-i18n-title="close" data-i18n-aria="close">×</button></div>
+    <p data-i18n="clearDetail">已载入的曲线和本次分析设置会清空。本地文件不受影响。</p>
+    <div class="button-row dialog-actions"><button type="button" id="clear-cancel" class="secondary" autofocus data-i18n="cancel">取消</button><button type="button" id="clear-confirm" class="primary" data-i18n="clearAll">清空</button></div>
+  </dialog>
+  <noscript>请开启 JavaScript 以使用此离线工具。 JavaScript is needed for this offline tool.</noscript>
+</body>
+</html>
